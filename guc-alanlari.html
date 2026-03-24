@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Güç Alanları Envanteri</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f1119;--surface:#181b27;--card:#1e2233;--border:#2a2f45;
+  --accent:#6c63ff;--accent2:#ff6b8a;--accent3:#00d4aa;
+  --text:#e8e6f0;--text2:#9a96b0;--text3:#6b6880;
+  --gold:#ffd700;--shadow:0 8px 32px rgba(0,0,0,0.4);
+}
+body{
+  font-family:'Source Sans 3',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;line-height:1.6;
+}
+.bg-glow{
+  position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 20% 20%,rgba(108,99,255,0.08),transparent 50%),
+             radial-gradient(ellipse at 80% 80%,rgba(255,107,138,0.06),transparent 50%);
+}
+.container{max-width:720px;margin:0 auto;padding:24px 16px;position:relative;z-index:1}
+
+/* Header */
+.header{text-align:center;padding:48px 24px 40px;margin-bottom:32px}
+.header h1{
+  font-family:'Playfair Display',serif;font-size:clamp(1.8rem,5vw,2.6rem);
+  font-weight:800;letter-spacing:-0.02em;
+  background:linear-gradient(135deg,#fff 0%,#c4bfff 50%,#ff6b8a 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:12px;
+}
+.header p{color:var(--text2);font-size:0.95rem;max-width:500px;margin:0 auto;font-weight:300}
+
+/* Progress */
+.progress-wrap{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:16px 20px;margin-bottom:28px;position:sticky;top:12px;z-index:10;
+  backdrop-filter:blur(12px);
+}
+.progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width 0.5s ease}
+.progress-text{display:flex;justify-content:space-between;margin-top:8px;font-size:0.8rem;color:var(--text3)}
+
+/* Questions */
+.question-card{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:24px;margin-bottom:16px;transition:all 0.3s ease;
+}
+.question-card:hover{border-color:rgba(108,99,255,0.3)}
+.question-card.answered{border-color:rgba(0,212,170,0.25);background:rgba(0,212,170,0.03)}
+.q-number{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:28px;height:28px;border-radius:8px;font-size:0.75rem;font-weight:600;
+  background:rgba(108,99,255,0.15);color:var(--accent);margin-bottom:12px;
+}
+.q-text{font-size:0.95rem;color:var(--text);margin-bottom:18px;line-height:1.65;font-weight:400}
+
+.rating-group{display:flex;gap:8px;justify-content:center}
+.rating-btn{
+  width:52px;height:52px;border-radius:12px;border:1.5px solid var(--border);
+  background:var(--surface);color:var(--text2);font-size:1rem;font-weight:600;
+  cursor:pointer;transition:all 0.25s ease;display:flex;align-items:center;justify-content:center;
+}
+.rating-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+.rating-btn.selected{
+  background:linear-gradient(135deg,var(--accent),#8b7dff);border-color:var(--accent);
+  color:#fff;box-shadow:0 4px 16px rgba(108,99,255,0.35);transform:translateY(-2px);
+}
+.rating-labels{display:flex;justify-content:space-between;margin-top:8px;padding:0 4px}
+.rating-labels span{font-size:0.7rem;color:var(--text3)}
+
+/* Submit */
+.submit-wrap{text-align:center;padding:24px 0 48px}
+.submit-btn{
+  padding:16px 56px;border:none;border-radius:14px;font-size:1.05rem;font-weight:600;
+  font-family:'Source Sans 3',sans-serif;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),#8b7dff);color:#fff;
+  box-shadow:0 6px 24px rgba(108,99,255,0.3);transition:all 0.3s ease;
+}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(108,99,255,0.45)}
+.submit-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none}
+.submit-msg{color:var(--accent2);font-size:0.85rem;margin-top:12px;display:none}
+
+/* Results */
+.results{display:none;animation:fadeUp 0.8s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+.results-header{text-align:center;padding:40px 24px 32px}
+.results-header h2{
+  font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;
+  background:linear-gradient(135deg,#fff,#c4bfff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;
+}
+.results-header p{color:var(--text2);font-size:0.9rem}
+
+/* Radar Chart */
+.chart-section{
+  background:var(--card);border:1px solid var(--border);border-radius:20px;
+  padding:32px 24px;margin-bottom:24px;text-align:center;
+}
+.chart-section h3{
+  font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--text);margin-bottom:20px;
+}
+.radar-container{width:100%;max-width:420px;margin:0 auto}
+canvas#radarChart{width:100%!important;height:auto!important}
+
+/* Score Cards */
+.score-cards{display:grid;gap:12px;margin-bottom:24px}
+.score-card{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:20px;display:flex;align-items:center;gap:16px;transition:all 0.3s ease;
+}
+.score-card:hover{border-color:rgba(108,99,255,0.3);transform:translateX(4px)}
+.score-num{
+  width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff;flex-shrink:0;
+}
+.score-info{flex:1}
+.score-label{font-weight:600;font-size:0.95rem;margin-bottom:2px}
+.score-bar-bg{height:6px;background:var(--border);border-radius:3px;margin-top:6px;overflow:hidden}
+.score-bar-fill{height:100%;border-radius:3px;transition:width 1s ease}
+
+.c1{background:linear-gradient(135deg,#6c63ff,#8b7dff)}
+.c2{background:linear-gradient(135deg,#ff6b8a,#ff8fa8)}
+.c3{background:linear-gradient(135deg,#00d4aa,#00e6bb)}
+.c4{background:linear-gradient(135deg,#ffd700,#ffe44d)}
+.c5{background:linear-gradient(135deg,#ff8c42,#ffaa6c)}
+
+/* Assessment */
+.assessment-section{margin-bottom:24px}
+.assess-card{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:24px;margin-bottom:12px;
+}
+.assess-head{
+  display:flex;align-items:center;gap:12px;margin-bottom:14px;cursor:pointer;
+}
+.assess-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.assess-title{font-weight:600;font-size:1rem;flex:1}
+.assess-score{
+  font-family:'Playfair Display',serif;font-weight:700;font-size:1.1rem;
+  color:var(--accent);
+}
+.assess-body{
+  font-size:0.88rem;color:var(--text2);line-height:1.7;
+  border-top:1px solid var(--border);padding-top:14px;
+}
+.assess-toggle{
+  font-size:0.8rem;color:var(--accent);cursor:pointer;margin-top:8px;
+  background:none;border:none;font-family:inherit;
+}
+
+/* Rank Badge */
+.rank-section{
+  background:var(--card);border:1px solid var(--border);border-radius:20px;
+  padding:32px;text-align:center;margin-bottom:24px;
+}
+.rank-section h3{
+  font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--text2);margin-bottom:16px;
+}
+.rank-list{display:flex;flex-direction:column;gap:8px;max-width:360px;margin:0 auto}
+.rank-item{
+  display:flex;align-items:center;gap:12px;padding:10px 16px;
+  border-radius:10px;font-size:0.9rem;
+}
+.rank-item:nth-child(1){background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.2)}
+.rank-item:nth-child(2){background:rgba(192,192,192,0.08);border:1px solid rgba(192,192,192,0.15)}
+.rank-item:nth-child(3){background:rgba(205,127,50,0.08);border:1px solid rgba(205,127,50,0.15)}
+.rank-item:nth-child(n+4){background:var(--surface);border:1px solid var(--border)}
+.rank-pos{font-weight:700;width:24px;font-size:0.85rem;color:var(--text3)}
+.rank-name{flex:1;font-weight:500}
+.rank-val{font-weight:700;color:var(--accent)}
+
+@media(max-width:480px){
+  .container{padding:16px 12px}
+  .question-card{padding:18px 16px}
+  .rating-btn{width:46px;height:46px;font-size:0.9rem}
+  .header{padding:32px 16px 28px}
+}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="container">
+  <!-- FORM SECTION -->
+  <div id="formSection">
+    <div class="header">
+      <h1>Güç Alanları Envanteri</h1>
+      <p>Her ifadeyi dikkatle okuyun ve size en uygun seçeneği 1-5 arasında işaretleyin.</p>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text">
+        <span id="progressCount">0 / 20</span>
+        <span>1 = Asla &nbsp;|&nbsp; 5 = Daima</span>
+      </div>
+    </div>
+
+    <div id="questionsContainer"></div>
+
+    <div class="submit-wrap">
+      <button class="submit-btn" id="submitBtn" disabled onclick="showResults()">Sonuçları Gör</button>
+      <div class="submit-msg" id="submitMsg">Lütfen tüm soruları cevaplayın.</div>
+    </div>
+  </div>
+
+  <!-- RESULTS SECTION -->
+  <div class="results" id="resultsSection">
+    <div class="results-header">
+      <h2>Sonuçlarınız</h2>
+      <p>Güç alanlarınıza ait değerlendirme</p>
+    </div>
+
+    <div class="chart-section">
+      <h3>Güç Profili Radar Grafiği</h3>
+      <div class="radar-container">
+        <canvas id="radarChart"></canvas>
+      </div>
+    </div>
+
+    <div class="rank-section">
+      <h3>Sıralama</h3>
+      <div class="rank-list" id="rankList"></div>
+    </div>
+
+    <div class="score-cards" id="scoreCards"></div>
+
+    <div class="assessment-section" id="assessmentSection"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const questions = [
+  {no:1, text:"Çalışanlarımı ödüllendirici boş gün yaratırım."},
+  {no:2, text:"Çalışanlarımdan istemedikleri işler de yapmalarını talep ederim ve yaptırırım."},
+  {no:3, text:"Çalışanlarıma yapma sözünü verdikleri aksiyonlarını hatırlatır, tamamlanması için etkimi hissettiririm."},
+  {no:4, text:"Çalışanlarıma işlerini kolaylaştıracak iyi önerilerde bulunum."},
+  {no:5, text:"Çalışanlarıma değerli olduklarını söz ve davranışlarımla hissettiririm."},
+  {no:6, text:"Çalışanlarımı daha yüksek performans göstermeleri için ekstra işler ve hedeflerle zorlarım."},
+  {no:7, text:"Çalışanlarıma işin gerekliliklerini prosedürlere ve kurallara uygun şekilde yerine getirmeleri gerektiğini hissettiririm."},
+  {no:8, text:"Edindiğim önemli bilgi, tecrübe ve becerilerimi çalışanlarım ile paylaşırım."},
+  {no:9, text:"Çalışanlarıma fikirlerini ve kararlarını onayladığımı söz ve davranışlarımla hissettiririm."},
+  {no:10, text:"Çalışanlarımın başarılarını kurum içerisinde görünür kılarım."},
+  {no:11, text:"Çalışanlarıma yerine getirmeleri gereken görev ve sorumlulukları hatırlatır, etkimi hissettiririm."},
+  {no:12, text:"Çalışanlarıma işi nasıl daha iyi yapacaklarına yönelik sözlü tavsiyeler veririm."},
+  {no:13, text:"Çalışanlarımın olumlu tutum ve davranışlarını onayladığımı söz ve davranışlarımla hissettiririm."},
+  {no:14, text:"Çalışanlarımın gerektiğinde hayatlarını kolaylaştıracak şekilde iş tempolarını ayarlarım."},
+  {no:15, text:"Çalışanlarım beklentilerimi karşılamadığı zaman iş hayatlarını zor hale getiririm."},
+  {no:16, text:"Çalışanlarıma ihtiyaç duydukları bilgileri ve işbaşı eğitimleri veririm."},
+  {no:17, text:"Çalışanlarıma katkılarının işimizin başarısı için önemli olduğunu söz ve davranışlarımla hissettiririm."},
+  {no:18, text:"Çalışanlarım için gerektiğinde maddi ödüllendirmeler veya ekstra yan haklar sağlarım."},
+  {no:19, text:"Hedeflerimiz tutmadığı zaman çalışanlarımın işini zevk alınmayacak şekilde zorlu hale getirebilirim."},
+  {no:20, text:"Çalışanlarıma bitirilmesi gereken görevleri olduğunu hatırlatır, dikkatlerini çekerim."}
+];
+
+const categories = {
+  "Ödüllendirme Gücü": [1,10,14,18],
+  "Zorlayıcı Güç": [2,6,15,19],
+  "Pozisyon Gücü": [3,7,11,20],
+  "Uzmanlık Gücü": [4,8,12,16],
+  "Çekim Gücü": [5,9,13,17]
+};
+
+const descriptions = {
+  "Ödüllendirme Gücü": "Eğer yönetici veya lider başkalarını ödüllendirebiliyorsa, ödüllendirme kaynaklarına sahipse bunu bir güç aracı olarak kullanabilir. Ödüllendirme çeşitli şekillerde olabilir. Ücret artışı sağlama, terfi ettirme, daha fazla sorumluluk verme, daha iyi iş verme, statüyü değiştirme, övme gibi ödüllerin hepsi bir güç kaynağıdır. Eğer yönetici bunları dağıtabiliyorsa, grup üyelerini etkilemek için önemli bir kaynağa sahip demektir.",
+  "Zorlayıcı Güç": "Zorlayıcı güç korkuya dayanmaktadır. Grup üyelerini korkutan her şey bir güç kaynağıdır. Bu kaynak fiziki güç kullanımından organizasyonlarda yöneticilerin işe son verme, rütbe tenzili gibi cezalandırmaya ilişkin davranışlarına kadar değişmektedir. Yöneticinin gerçekten cezalandırma imkânına sahip olması kadar, personelin onu bu şekilde algılaması da önemlidir. Ceza vermek bir zorlayıcı güç kaynağıdır.",
+  "Pozisyon Gücü": "Bu güç kaynağı, izleyicilerin liderin ve yöneticinin kendi davranışlarını etkileme hakkına sahip olduğunu kabul etmeleri ile ilgilidir. Pozisyon gücü esasında otoriteyi ifade etmektedir. Organizasyondaki belirli kademelerin belirli otoritesi olduğu kabul ediliyorsa, o kademelerde bulunan yöneticilerin astlardan belirli isteklerde bulunma hakkı kabul ediliyor demektir. Kültürel değerler, organizasyona katılım veya yasal yetki gibi nedenlerle kişiler belirli bir kademe veya mevkiden gelen isteklere uyacaklardır.",
+  "Uzmanlık Gücü": "Bu güç kaynağı lider veya yöneticinin sahip olduğu bilgi ve tecrübe ile ilgilidir. Burada astların algısı önemlidir. Eğer bir yönetici bilgili veya tecrübeli olarak algılanıyorsa, o yönetici astlarını kolaylıkla etkileyebilecektir. Uzmanlık gücü yüksek bir kurmay personel emir-komuta personelini daha kolaylıkla etkileyecektir. Ayrıca bir amirin astlarının sorunlarını çözebilmesi, onlar için bir bilgi kaynağı olması, astlarını etkileme imkânını artıracaktır.",
+  "Çekim Gücü": "Bu güç kaynağı doğrudan yönetici veya liderin kişiliği ile ilgilidir. Liderin kişiliğinin izleyicilere ilham verebilmesi, onların arzu ve ümitlerini dile getirebilmesi bu kaynağın temelidir. Karizma çekiciliği ifade etmektedir. Grup içinde bazı kişiler, kendi kişilik özellikleri nedeni ile diğer kişiler üzerinde çekici bir etki yapabilecektir. Yönetici veya liderin astlar için çekici olması, astları lidere benzetmeye itecek ve daha kolaylıkla etkilenir hale getirecektir."
+};
+
+const catColors = {
+  "Ödüllendirme Gücü": {bg:"c1", hex:"#6c63ff", rgba:"108,99,255"},
+  "Zorlayıcı Güç": {bg:"c2", hex:"#ff6b8a", rgba:"255,107,138"},
+  "Pozisyon Gücü": {bg:"c3", hex:"#00d4aa", rgba:"0,212,170"},
+  "Uzmanlık Gücü": {bg:"c4", hex:"#ffd700", rgba:"255,215,0"},
+  "Çekim Gücü": {bg:"c5", hex:"#ff8c42", rgba:"255,140,66"}
+};
+
+const answers = {};
+let answeredCount = 0;
+
+// Build questions
+const container = document.getElementById('questionsContainer');
+questions.forEach((q, i) => {
+  const card = document.createElement('div');
+  card.className = 'question-card';
+  card.id = `card-${q.no}`;
+  card.innerHTML = `
+    <div class="q-number">${q.no}</div>
+    <div class="q-text">${q.text}</div>
+    <div class="rating-group">
+      ${[1,2,3,4,5].map(v => `<button class="rating-btn" data-q="${q.no}" data-v="${v}" onclick="rate(${q.no},${v},this)">${v}</button>`).join('')}
+    </div>
+    <div class="rating-labels"><span>Asla</span><span>Nadiren</span><span>Zaman Zaman</span><span>Genellikle</span><span>Daima</span></div>
+  `;
+  container.appendChild(card);
+});
+
+function rate(qNo, val, btn) {
+  const wasNew = !answers[qNo];
+  answers[qNo] = val;
+  
+  // Update buttons
+  btn.parentElement.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  
+  // Update card
+  document.getElementById(`card-${qNo}`).classList.add('answered');
+  
+  if (wasNew) answeredCount++;
+  
+  // Progress
+  const pct = (answeredCount / 20) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = `${answeredCount} / 20`;
+  
+  // Submit
+  const btn2 = document.getElementById('submitBtn');
+  const msg = document.getElementById('submitMsg');
+  if (answeredCount === 20) {
+    btn2.disabled = false;
+    msg.style.display = 'none';
+  } else {
+    btn2.disabled = true;
+  }
+}
+
+function showResults() {
+  if (answeredCount < 20) {
+    document.getElementById('submitMsg').style.display = 'block';
+    return;
+  }
+
+  // Calculate scores
+  const scores = {};
+  for (const [cat, qs] of Object.entries(categories)) {
+    scores[cat] = qs.reduce((sum, qNo) => sum + (answers[qNo] || 0), 0);
+  }
+
+  // Hide form, show results
+  document.getElementById('formSection').style.display = 'none';
+  const results = document.getElementById('resultsSection');
+  results.style.display = 'block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+
+  // Radar Chart
+  const catNames = Object.keys(scores);
+  const catScores = Object.values(scores);
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  
+  new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: catNames,
+      datasets: [{
+        label: 'Puan',
+        data: catScores,
+        backgroundColor: 'rgba(108,99,255,0.15)',
+        borderColor: '#6c63ff',
+        borderWidth: 2.5,
+        pointBackgroundColor: catNames.map(n => catColors[n].hex),
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 6,
+        pointHoverRadius: 8,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      scales: {
+        r: {
+          beginAtZero: true,
+          min: 0,
+          max: 20,
+          ticks: {
+            stepSize: 4,
+            color: '#6b6880',
+            backdropColor: 'transparent',
+            font: {size: 11}
+          },
+          grid: {color: 'rgba(42,47,69,0.8)'},
+          angleLines: {color: 'rgba(42,47,69,0.6)'},
+          pointLabels: {
+            color: '#e8e6f0',
+            font: {size: 12, family: "'Source Sans 3', sans-serif", weight: '500'}
+          }
+        }
+      },
+      plugins: {
+        legend: {display: false},
+        tooltip: {
+          backgroundColor: '#1e2233',
+          titleColor: '#e8e6f0',
+          bodyColor: '#9a96b0',
+          borderColor: '#2a2f45',
+          borderWidth: 1,
+          padding: 12,
+          displayColors: false,
+          callbacks: {
+            label: ctx => `Puan: ${ctx.raw} / 20`
+          }
+        }
+      }
+    }
+  });
+
+  // Ranking
+  const sorted = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+  const rankList = document.getElementById('rankList');
+  sorted.forEach(([name, score], i) => {
+    const medals = ['🥇','🥈','🥉','4.','5.'];
+    rankList.innerHTML += `
+      <div class="rank-item">
+        <span class="rank-pos">${medals[i]}</span>
+        <span class="rank-name">${name}</span>
+        <span class="rank-val">${score} / 20</span>
+      </div>`;
+  });
+
+  // Score Cards
+  const scoreCards = document.getElementById('scoreCards');
+  for (const [cat, score] of Object.entries(scores)) {
+    const c = catColors[cat];
+    const pct = (score / 20) * 100;
+    scoreCards.innerHTML += `
+      <div class="score-card">
+        <div class="score-num ${c.bg}">${score}</div>
+        <div class="score-info">
+          <div class="score-label">${cat}</div>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill" style="width:${pct}%;background:${c.hex}"></div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Assessment - sorted by score descending
+  const assessSection = document.getElementById('assessmentSection');
+  sorted.forEach(([cat, score]) => {
+    const c = catColors[cat];
+    const id = cat.replace(/\s+/g, '_');
+    assessSection.innerHTML += `
+      <div class="assess-card">
+        <div class="assess-head" onclick="toggleAssess('${id}')">
+          <div class="assess-dot" style="background:${c.hex}"></div>
+          <div class="assess-title">${cat}</div>
+          <div class="assess-score">${score} / 20</div>
+        </div>
+        <div class="assess-body" id="body-${id}">
+          ${descriptions[cat]}
+        </div>
+      </div>`;
+  });
+}
+
+function toggleAssess(id) {
+  const el = document.getElementById('body-' + id);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+</body>
+</html>
